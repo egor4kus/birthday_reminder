@@ -22,9 +22,9 @@ def display_name(name: str) -> str:
     prefix = []
     for i, char in enumerate(name):
         category = unicodedata.category(char)
-        if char in "?？�" or category == "Co" or char.isspace():
+        if char == "�" or category == "Co" or char.isspace():
             continue
-        if category == "So":
+        if category == "So" or char in "?？":
             prefix.append(char)
         elif category in ("Sk", "Mn", "Cf"):
             if prefix:
