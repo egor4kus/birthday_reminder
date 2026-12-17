@@ -72,6 +72,7 @@ class Admin:
         self.clock = clock
         self.draft: Draft | None = None
         self.upload: asyncio.Task | None = None
+        self.manual_requests = 0
 
     async def show(self, text, rows=None, edit=None):
         markup = keyboard(rows) if rows else None
@@ -148,7 +149,13 @@ class Admin:
         if notice:
             lines.insert(0, notice + "\n")
         pause = ("Приостановить", "pause") if enabled else ("Возобновить", "resume")
-        buttons.extend([[("Статус", "status"), pause], [("Обновить список", "upload")]])
+        buttons.extend(
+            [
+                [("Статус", "status"), pause],
+                [("Отправить за сегодня", "today")],
+                [("Обновить список", "upload")],
+            ]
+        )
         await self.show("\n".join(lines), buttons, edit=edit)
 
     async def discard(self):
@@ -216,6 +223,9 @@ class Admin:
     async def action(self, data, message_id):
         if data == "status":
             await self.status()
+        elif data == "today":
+            # Wait for polling to finish processing any queued group removals.
+            self.manual_requests += 1
         elif data == "upload":
             await self.show(HINT)
         elif data in ("pause", "resume"):

@@ -73,7 +73,9 @@ async def test_only_owner_in_private_chat(bot, config, store, now):
     for ids in ({"actor": 9, "chat": 9}, {"actor": 9}, {"chat": -1}):
         await admin.handle(admin_update(now, text="/start", **ids))
         await admin.handle(admin_update(now, button="pause", **ids))
+        await admin.handle(admin_update(now, button="today", **ids))
         await admin.handle(document(now, **ids))
+    assert admin.manual_requests == 0
     bot.send_message.assert_not_called()
     bot.download.assert_not_called()
     assert (await store.status("2028-02-29"))[0]["enabled"]
@@ -81,6 +83,34 @@ async def test_only_owner_in_private_chat(bot, config, store, now):
     assert "пуст" in bot.send_message.call_args.args[1]
     await admin.handle(admin_update(now, button="pause"))
     assert not (await store.status("2028-02-29"))[0]["enabled"]
+
+
+async def test_manual_repeat_ignores_schedule_and_history_without_writes(
+    bot, config, store, now
+):
+    await access(membership(now, 1), store, bot.id, now.timestamp())
+    await store.replace([Person("А", 2, 29)], 0, now.timestamp())
+    await store.prepare(now)
+    item, _ = await store.claim(now)
+    await store.finish(item, now.timestamp(), "sent", message_id=15)
+    await store.set_enabled(False)
+    await store.replace([Person("Б", 2, 29), Person("В", 3, 1)], 1, now.timestamp())
+    changes = store.db.total_changes
+    stop = asyncio.Event()
+    button = admin_update(now, button="today")
+    batches = [[button], [], [button], []]
+
+    async def get_updates(**kwargs):
+        if batches:
+            return batches.pop(0)
+        stop.set()
+        return []
+
+    bot.get_updates.side_effect = get_updates
+    await poll(bot, store, config, stop, lambda: now.replace(hour=7))
+    messages = [c.args for c in bot.send_message.await_args_list if c.args[0] < 0]
+    assert messages == [(-1, "🎉 Сегодня день рождения: Б")] * 2
+    assert store.db.total_changes == changes
 
 
 async def test_private_upload_preview_match_cancel_expire_and_confirm(

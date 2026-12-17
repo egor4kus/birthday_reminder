@@ -14,7 +14,7 @@ from aiogram.exceptions import (
 from aiogram.types import Update
 
 from .admin import Admin
-from .delivery import deliver_one
+from .delivery import deliver_one, send_today
 from .storage import Store
 
 log = logging.getLogger(__name__)
@@ -111,6 +111,14 @@ async def poll(bot: Bot, store: Store, config, stop: asyncio.Event, clock=None):
                     offset = update.update_id + 1
                     if stop.is_set():
                         break
+                timeout = 0
+            elif admin.manual_requests:
+                admin.manual_requests -= 1
+                result = await send_today(bot, store, clock().date())
+                try:
+                    await admin.show(result)
+                except (AiogramError, OSError):
+                    log.warning("Не удалось сообщить владельцу результат ручной отправки")
                 timeout = 0
             else:
                 # The previous offset has been acknowledged. After a long idle period

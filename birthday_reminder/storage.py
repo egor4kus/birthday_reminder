@@ -181,6 +181,19 @@ class Store:
             )
             return s, groups, issues
 
+    async def manual_targets(self, today):
+        """Only the live list and current group permissions matter for a manual send."""
+        async with self.lock:
+            loaded = (await one(self.db, "SELECT version FROM settings"))[0]
+            names = await self.db.execute_fetchall(
+                "SELECT name FROM birthdays WHERE active=1 AND month=? AND day=?",
+                (today.month, today.day),
+            )
+            chats = await self.db.execute_fetchall(
+                "SELECT chat_id FROM groups WHERE status='authorized'"
+            )
+        return loaded, [row[0] for row in names], [row[0] for row in chats]
+
     async def prepare(self, local: datetime):
         today, now = local.date().isoformat(), local.timestamp()
         async with self.transaction() as db:

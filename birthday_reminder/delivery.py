@@ -1,5 +1,6 @@
 """One delivery per pass, with a fresh opportunity to process updates between sends."""
 
+import asyncio
 import math
 
 from aiogram.exceptions import (
@@ -13,6 +14,37 @@ from aiogram.exceptions import (
 )
 
 from .storage import Store
+
+
+async def send_reminder(bot, chat_id, name):
+    return await bot.send_message(
+        chat_id, f"🎉 Сегодня день рождения: {name}", parse_mode=None, request_timeout=12
+    )
+
+
+async def send_today(bot, store: Store, today):
+    loaded, names, chats = await store.manual_targets(today)
+    if not loaded:
+        return "Сначала загрузите список дней рождения."
+    if not names:
+        return "Сегодня именинников нет. В группы ничего не отправлено."
+    if not chats:
+        return "Нет подключённых групп. Добавьте меня в группу со своего аккаунта."
+
+    sent = 0
+    for index, name in enumerate(names):
+        if index:
+            await asyncio.sleep(3.1)
+        for chat_id in chats:
+            try:
+                await send_reminder(bot, chat_id, name)
+            except (AiogramError, OSError):
+                continue
+            sent += 1
+    total = len(names) * len(chats)
+    if sent != total:
+        return f"Telegram подтвердил отправку {sent} из {total} сообщений. Проверьте группы."
+    return f"Отправлено сообщений за сегодня — {sent}. Расписание не изменилось."
 
 
 async def deliver_one(bot, store: Store, at, clock):
@@ -32,12 +64,7 @@ async def deliver_one(bot, store: Store, at, clock):
         await store.finish(item, clock().timestamp(), state, **kwargs)
 
     try:
-        result = await bot.send_message(
-            item["chat_id"],
-            f"🎉 Сегодня день рождения: {item['name']}",
-            parse_mode=None,
-            request_timeout=12,
-        )
+        result = await send_reminder(bot, item["chat_id"], item["name"])
     except TelegramUnauthorizedError:
         raise
     except TelegramRetryAfter as exc:
