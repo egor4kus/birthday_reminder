@@ -8,9 +8,28 @@ from aiogram.exceptions import (
 )
 from aiogram.methods import SendMessage
 
-from birthday_reminder.delivery import deliver_one
+from birthday_reminder.delivery import deliver_one, send_reminder
 from birthday_reminder.imports import Person
 from birthday_reminder.storage import database, one
+
+
+@pytest.mark.parametrize(
+    "stored,expected",
+    [
+        ("?Маша", "Маша"),
+        ("??�️ Маша", "Маша"),
+        ("💚Маша", "💚 Маша"),
+        ("👩🏽‍💻Маша", "👩🏽‍💻 Маша"),
+        ("❤️ Маша", "❤️ Маша"),
+        ("Анна-Мария", "Анна-Мария"),
+    ],
+)
+async def test_reminder_formats_existing_names(bot, stored, expected):
+    await send_reminder(bot, -1, stored)
+    assert bot.send_message.call_args.args == (
+        -1,
+        f"🎉 Сегодня день рождения: {expected}",
+    )
 
 
 async def join(db, now, chat=-1, uid=1):

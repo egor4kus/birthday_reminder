@@ -2,6 +2,7 @@
 
 import asyncio
 import math
+import unicodedata
 
 from aiogram.exceptions import (
     AiogramError,
@@ -16,9 +17,30 @@ from aiogram.exceptions import (
 from .storage import Store
 
 
+def display_name(name: str) -> str:
+    """Keep leading emoji together, including skin tones and joined sequences."""
+    prefix = []
+    for i, char in enumerate(name):
+        category = unicodedata.category(char)
+        if char in "?？�" or category == "Co" or char.isspace():
+            continue
+        if category == "So":
+            prefix.append(char)
+        elif category in ("Sk", "Mn", "Cf"):
+            if prefix:
+                prefix.append(char)
+        else:
+            marker = "".join(prefix).rstrip("\u200d")
+            return f"{marker} {name[i:]}" if marker else name[i:]
+    return "".join(prefix) or "имя не указано"
+
+
 async def send_reminder(bot, chat_id, name):
     return await bot.send_message(
-        chat_id, f"🎉 Сегодня день рождения: {name}", parse_mode=None, request_timeout=12
+        chat_id,
+        f"🎉 Сегодня день рождения: {display_name(name)}",
+        parse_mode=None,
+        request_timeout=12,
     )
 
 
