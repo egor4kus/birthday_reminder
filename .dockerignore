@@ -1,0 +1,8 @@
+**
+!Dockerfile
+!requirements.txt
+!birthday_reminder/
+birthday_reminder/**
+!birthday_reminder/*.py
+!birthday_reminder/*.sql
+birthday_reminder/__pycache__/

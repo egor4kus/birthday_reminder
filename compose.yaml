@@ -1,0 +1,16 @@
+services:
+  bot:
+    build: .
+    restart: unless-stopped
+    environment:
+      BOT_TOKEN: ${BOT_TOKEN:?Заполните BOT_TOKEN в .env}
+      OWNER_USER_ID: ${OWNER_USER_ID:?Заполните OWNER_USER_ID в .env}
+      TIMEZONE: ${TIMEZONE:-Europe/Simferopol}
+      REMINDER_TIME: "${REMINDER_TIME:-08:00}"
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - birthdays:/data
+    stop_grace_period: 45s
+
+volumes:
+  birthdays:

@@ -1,0 +1,5 @@
+aiogram>=3.18,<4
+aiosqlite>=0.20,<1
+openpyxl>=3.1.5,<4
+defusedxml>=0.7.1,<1
+tzdata
